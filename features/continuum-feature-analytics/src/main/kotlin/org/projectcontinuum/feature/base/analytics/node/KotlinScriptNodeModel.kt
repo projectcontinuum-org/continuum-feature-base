@@ -20,6 +20,19 @@ class KotlinScriptNodeModel(
 ) : ProcessNodeModel() {
 
   companion object {
+    /**
+     * Name of the binding that holds the current input row (`Map<String, Any>`) while a script runs.
+     *
+     * The workbench's Kotlin editor declares the same names, and the shape of [ScriptFlowVariables], in a hidden
+     * prelude (`language-server-extension/src/kotlin/KotlinScriptPrelude.ts` in the workbench repository) so it can
+     * offer completion and diagnostics. Changing a binding name or the public members of [ScriptFlowVariables]
+     * means updating that prelude; `KotlinScriptBindingsContractTest` fails to remind you.
+     */
+    const val ROW_BINDING = "row"
+
+    /** Name of the binding that holds the [ScriptFlowVariables] of the current run; see [ROW_BINDING]. */
+    const val FLOW_BINDING = "flow"
+
     private val LOGGER = LoggerFactory.getLogger(KotlinScriptNodeModel::class.java)
   }
 
@@ -142,8 +155,8 @@ class KotlinScriptNodeModel(
         while (row != null) {
           try {
             val bindings = engine.createBindings().apply {
-              put("row", row)
-              put("flow", flow)
+              put(ROW_BINDING, row)
+              put(FLOW_BINDING, flow)
             }
             val scriptResult = engine.eval(scriptText, bindings)
             val enrichedRow = row.toMutableMap().apply {
