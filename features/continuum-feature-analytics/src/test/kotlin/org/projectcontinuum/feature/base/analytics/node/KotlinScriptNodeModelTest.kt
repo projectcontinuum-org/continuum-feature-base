@@ -1,5 +1,6 @@
 package org.projectcontinuum.feature.base.analytics.node
 
+import org.projectcontinuum.core.commons.context.ExecutionContext
 import org.projectcontinuum.core.commons.exception.NodeRuntimeException
 import org.projectcontinuum.core.commons.utils.NodeInputReader
 import org.projectcontinuum.core.commons.utils.NodeOutputWriter
@@ -39,7 +40,7 @@ class KotlinScriptNodeModelTest {
     fun `test node metadata is properly configured`() {
         val metadata = nodeModel.metadata
         assertEquals("org.projectcontinuum.feature.base.analytics.node.KotlinScriptNodeModel", metadata.id)
-        assertEquals("Run a Kotlin script for each row, adding script_result column", metadata.description)
+        assertEquals("Run a Kotlin script for each row, adding script_result column; the script can also read and set flow variables", metadata.description)
         assertEquals("Kotlin Script", metadata.title)
         assertEquals("Evaluate Kotlin script per row", metadata.subTitle)
         assertEquals("Transform/Scripting", nodeModel.categories[0])
@@ -75,6 +76,59 @@ class KotlinScriptNodeModelTest {
         assertEquals("VerticalLayout", uiSchema["type"])
         val elements = uiSchema["elements"] as List<*>
         assertEquals(1, elements.size)
+    }
+
+    // ===== Flow Variables =====
+
+    @Test
+    fun `test script sets and updates flow variables across rows`() {
+        whenever(mockInputReader.read())
+            .thenReturn(mapOf("amount" to 5))
+            .thenReturn(mapOf("amount" to 7))
+            .thenReturn(null)
+        whenever(mockOutputWriter.createOutputPortWriter("data")).thenReturn(mockPortWriter)
+        val context = ExecutionContext(inputFlowVariables = mapOf("total" to 10, "label" to "batch"))
+
+        val script = """
+            val total = (flow.get("total") as Number).toInt() + (row["amount"] as Number).toInt()
+            flow.set("total", total)
+            flow.set("lastRow", row["amount"])
+            total
+        """.trimIndent()
+        nodeModel.execute(mapOf("script" to script), mapOf("data" to mockInputReader), mockOutputWriter, mock(), context)
+
+        val rowCaptor = argumentCaptor<Map<String, Any>>()
+        verify(mockPortWriter, times(2)).write(any(), rowCaptor.capture())
+        assertEquals(15, rowCaptor.firstValue["script_result"])
+        assertEquals(22, rowCaptor.secondValue["script_result"])
+        assertEquals(mapOf("total" to 22, "lastRow" to 7), context.getOutputFlowVariables())
+        assertEquals(10, context.getFlowVariable("total"))
+    }
+
+    @Test
+    fun `test script can read inherited flow variables and sets nothing by default`() {
+        whenever(mockInputReader.read()).thenReturn(mapOf("a" to 1)).thenReturn(null)
+        whenever(mockOutputWriter.createOutputPortWriter("data")).thenReturn(mockPortWriter)
+        val context = ExecutionContext(inputFlowVariables = mapOf("label" to "batch"))
+
+        nodeModel.execute(mapOf("script" to "flow.get(\"label\")"), mapOf("data" to mockInputReader), mockOutputWriter, mock(), context)
+
+        val rowCaptor = argumentCaptor<Map<String, Any>>()
+        verify(mockPortWriter).write(any(), rowCaptor.capture())
+        assertEquals("batch", rowCaptor.firstValue["script_result"])
+        assertEquals(emptyMap(), context.getOutputFlowVariables())
+    }
+
+    @Test
+    fun `test setting a flow variable to null fails the script`() {
+        whenever(mockInputReader.read()).thenReturn(mapOf("a" to 1)).thenReturn(null)
+        whenever(mockOutputWriter.createOutputPortWriter("data")).thenReturn(mockPortWriter)
+
+        assertThrows<NodeRuntimeException> {
+            nodeModel.execute(
+                mapOf("script" to "flow.set(\"x\", null)"), mapOf("data" to mockInputReader), mockOutputWriter, mock(), ExecutionContext()
+            )
+        }
     }
 
     // ===== Success Cases =====
