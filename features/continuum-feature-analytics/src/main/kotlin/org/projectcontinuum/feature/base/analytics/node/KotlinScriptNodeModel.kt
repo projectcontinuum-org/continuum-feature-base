@@ -20,18 +20,17 @@ class KotlinScriptNodeModel(
 ) : ProcessNodeModel() {
 
   companion object {
-    /**
-     * Name of the binding that holds the current input row (`Map<String, Any>`) while a script runs.
-     *
-     * The workbench's Kotlin editor declares the same names, and the shape of [ScriptFlowVariables], in a hidden
-     * prelude (`language-server-extension/src/kotlin/KotlinScriptPrelude.ts` in the workbench repository) so it can
-     * offer completion and diagnostics. Changing a binding name or the public members of [ScriptFlowVariables]
-     * means updating that prelude; `KotlinScriptBindingsContractTest` fails to remind you.
-     */
+    /** Name of the binding that holds the current input row (`Map<String, Any>`) while a script runs. */
     const val ROW_BINDING = "row"
 
-    /** Name of the binding that holds the [ScriptFlowVariables] of the current run; see [ROW_BINDING]. */
+    /** Name of the binding that holds the [ScriptFlowVariables] of the current run. */
     const val FLOW_BINDING = "flow"
+
+    /** Type of the [ROW_BINDING] binding as a script sees it. */
+    const val ROW_BINDING_TYPE = "Map<String, Any>"
+
+    /** Type of the [FLOW_BINDING] binding: the interface declared in the reported declarations. */
+    val FLOW_BINDING_TYPE: String = checkNotNull(ScriptFlowVariables::class.simpleName)
 
     private val LOGGER = LoggerFactory.getLogger(KotlinScriptNodeModel::class.java)
   }
@@ -70,7 +69,7 @@ class KotlinScriptNodeModel(
     object : TypeReference<Map<String, Any>>() {}
   )
 
-  val uiSchema: Map<String, Any> = objectMapper.readValue(
+  val uiSchema: Map<String, Any> = withScriptContext(uiSchema = objectMapper.readValue(
     """
         {
           "type": "VerticalLayout",
@@ -88,7 +87,7 @@ class KotlinScriptNodeModel(
         }
         """.trimIndent(),
     object : TypeReference<Map<String, Any>>() {}
-  )
+  ))
 
   override val metadata = ContinuumWorkflowModel.NodeData(
     id = this.javaClass.name,
@@ -108,6 +107,19 @@ class KotlinScriptNodeModel(
     propertiesUISchema = uiSchema
   )
 
+  /**
+   * Adds what a script can see (bindings and their declarations) to the `script` control's options, so the workbench
+   * editor can offer completion and diagnostics for it.
+   */
+  private fun withScriptContext(uiSchema: Map<String, Any>): Map<String, Any> {
+    @Suppress("UNCHECKED_CAST")
+    val controls = uiSchema["elements"] as List<Map<String, Any>>
+    @Suppress("UNCHECKED_CAST")
+    val scriptOptions = controls.single { it["scope"] == "#/properties/script" }["options"] as MutableMap<String, Any>
+    scriptOptions["scriptContext"] = ScriptContextReport.fromClasspath().toMap()
+    return uiSchema
+  }
+
   override fun execute(
     properties: Map<String, Any>?,
     inputs: Map<String, NodeInputReader>,
@@ -124,7 +136,7 @@ class KotlinScriptNodeModel(
     nodeProgressCallback: NodeProgressCallback,
     executionContext: ExecutionContext
   ) {
-    val flow = ScriptFlowVariables(executionContext)
+    val flow = ExecutionContextFlowVariables(executionContext = executionContext)
     val dataReader = inputs["data"] ?: throw NodeRuntimeException(
       workflowId = "",
       nodeId = "",

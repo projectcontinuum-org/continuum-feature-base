@@ -35,7 +35,7 @@ A standalone Gradle project containing **16 production-ready workflow nodes** fo
 | **Transform** | Pivot Columns | Pivots table so pivot column values become new columns with value column as cell values |
 | **Transform** | JSON Exploder | Parses JSON strings and flattens keys into new columns |
 | **Transform** | Column Splitter | Splits a column into two parts |
-| **Transform** | Kotlin Script | Runs a Kotlin script for each row, adding a script_result column; can read and set flow variables via `flow` |
+| **Transform** | Kotlin Script | Runs a Kotlin script for each row, adding a script_result column; can read and set flow variables via `flow`; reports its script bindings so the workbench editor offers completion |
 | **Filter** | Dynamic Row Filter | Filters rows where the specified column value is greater than the threshold |
 | **Filter** | Conditional Splitter | Splits rows into two outputs based on threshold comparison |
 | **Aggregation** | Time Window Aggregator | Aggregates values into time windows, summing by window buckets |

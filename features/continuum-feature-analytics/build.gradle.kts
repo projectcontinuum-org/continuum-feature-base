@@ -26,3 +26,10 @@ dependencies {
     // FreeMarker template engine
     implementation("org.freemarker:freemarker:2.3.32")
 }
+
+// The flow API source is shipped as a resource: the node reports it to the workbench so the script editor knows it.
+tasks.processResources {
+    from("src/main/kotlin/org/projectcontinuum/feature/base/analytics/node/ScriptFlowVariables.kt") {
+        into("script-context")
+    }
+}
