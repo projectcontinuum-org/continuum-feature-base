@@ -1,5 +1,6 @@
 package org.projectcontinuum.feature.base.analytics.node
 
+import org.projectcontinuum.core.commons.context.ExecutionContext
 import org.projectcontinuum.core.commons.exception.NodeRuntimeException
 import org.projectcontinuum.core.commons.model.ContinuumWorkflowModel
 import org.projectcontinuum.core.commons.node.ProcessNodeModel
@@ -19,6 +20,19 @@ class KotlinScriptNodeModel(
 ) : ProcessNodeModel() {
 
   companion object {
+    /**
+     * Name of the binding that holds the current input row (`Map<String, Any>`) while a script runs.
+     *
+     * The workbench's Kotlin editor declares the same names, and the shape of [ScriptFlowVariables], in a hidden
+     * prelude (`language-server-extension/src/kotlin/KotlinScriptPrelude.ts` in the workbench repository) so it can
+     * offer completion and diagnostics. Changing a binding name or the public members of [ScriptFlowVariables]
+     * means updating that prelude; `KotlinScriptBindingsContractTest` fails to remind you.
+     */
+    const val ROW_BINDING = "row"
+
+    /** Name of the binding that holds the [ScriptFlowVariables] of the current run; see [ROW_BINDING]. */
+    const val FLOW_BINDING = "flow"
+
     private val LOGGER = LoggerFactory.getLogger(KotlinScriptNodeModel::class.java)
   }
 
@@ -46,7 +60,7 @@ class KotlinScriptNodeModel(
             "script": {
               "type": "string",
               "title": "Kotlin Script",
-              "description": "Kotlin script to evaluate (use 'row' variable for current row)",
+              "description": "Kotlin script to evaluate (use 'row' for the current row; use flow.get(\"name\") / flow.set(\"name\", value) to read or set flow variables)",
               "minLength": 1
             }
           },
@@ -78,7 +92,7 @@ class KotlinScriptNodeModel(
 
   override val metadata = ContinuumWorkflowModel.NodeData(
     id = this.javaClass.name,
-    description = "Run a Kotlin script for each row, adding script_result column",
+    description = "Run a Kotlin script for each row, adding script_result column; the script can also read and set flow variables",
     title = "Kotlin Script",
     subTitle = "Evaluate Kotlin script per row",
     nodeModel = this.javaClass.name,
@@ -100,6 +114,17 @@ class KotlinScriptNodeModel(
     nodeOutputWriter: NodeOutputWriter,
     nodeProgressCallback: NodeProgressCallback
   ) {
+    execute(properties, inputs, nodeOutputWriter, nodeProgressCallback, ExecutionContext.EMPTY)
+  }
+
+  override fun execute(
+    properties: Map<String, Any>?,
+    inputs: Map<String, NodeInputReader>,
+    nodeOutputWriter: NodeOutputWriter,
+    nodeProgressCallback: NodeProgressCallback,
+    executionContext: ExecutionContext
+  ) {
+    val flow = ScriptFlowVariables(executionContext)
     val dataReader = inputs["data"] ?: throw NodeRuntimeException(
       workflowId = "",
       nodeId = "",
@@ -130,7 +155,8 @@ class KotlinScriptNodeModel(
         while (row != null) {
           try {
             val bindings = engine.createBindings().apply {
-              put("row", row)
+              put(ROW_BINDING, row)
+              put(FLOW_BINDING, flow)
             }
             val scriptResult = engine.eval(scriptText, bindings)
             val enrichedRow = row.toMutableMap().apply {

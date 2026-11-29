@@ -14,6 +14,7 @@ The Kotlin Script node runs a Kotlin script on each row of your input data, allo
 - ✅ Script result added as `script_result` column
 - ✅ Full Kotlin language support
 - ✅ Original columns preserved
+- ✅ Read, set or update flow variables with `flow`
 - ⚠️ Script errors will stop processing
 
 ---
@@ -70,6 +71,22 @@ row["isActive"] == true
 ```
 
 **Row Structure:** The `row` variable is a `Map<String, Any?>` where keys are column names and values are column data.
+
+---
+
+## Flow Variables
+
+The script also has a `flow` object to read and to set or update flow variables:
+
+```kotlin
+flow.get("threshold")          // current value, or null if not set
+flow.set("total", 42)          // set or update a variable for downstream nodes
+flow.all()                     // map of every visible variable
+```
+
+- A value set on one row is visible to the next row; the final values are passed to all downstream nodes.
+- Values must not be null and are stored as JSON-friendly values (numbers, strings, booleans, lists, maps).
+- Example: `val t = (flow.get("total") as? Number)?.toInt() ?: 0; flow.set("total", t + 1)`
 
 ---
 
