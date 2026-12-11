@@ -41,8 +41,8 @@ The Kotlin Script node runs a Kotlin script on each row of your input data, allo
 ## How It Works
 
 1. **Read each row** from the input table
-2. **Create script context** with `row` variable containing current row data
-3. **Execute Kotlin script** with access to row data
+2. **Compile the script once** (before the first row) with `row` and `flow` declared as typed variables
+3. **Execute the compiled script** for this row, with `row` set to this row's data
 4. **Capture result** from script execution
 5. **Add result** to row as `script_result` column
 6. **Write enriched row** to output
@@ -70,7 +70,7 @@ row["message"]?.toString() ?: "default"
 row["isActive"] == true
 ```
 
-**Row Structure:** The `row` variable is a `Map<String, Any?>` where keys are column names and values are column data.
+**Row Structure:** The `row` variable is a read-only `Map<String, Any>` (a `ScriptRow`) where keys are column names and values are column data. Each row gets its own `row`; a script never sees the values of an earlier row.
 
 ---
 
@@ -227,7 +227,8 @@ age >= 18 && hasLicense
 
 ⚠️ **Performance**
 - The script is executed once per row
-- Complex scripts on large datasets may be slow
+- The script is compiled once, so large tables stay within a constant amount of memory
+- Complex scripts on large datasets may still be slow
 - Consider using standard nodes for simple operations
 
 ⚠️ **Null Values**
@@ -318,7 +319,7 @@ val category = when {
 
 **Script Validation:**
 - Script property cannot be empty
-- Kotlin script engine must be available
+- The script must compile (errors are reported at row 0)
 
 **Runtime Errors:**
 ```
@@ -365,9 +366,11 @@ row["age"]?.toString()?.toIntOrNull() ?: 0
 
 ## Technical Details
 
-- **Script Engine**: Java ScriptEngineManager with Kotlin engine
+- **Script Engine**: Kotlin scripting host; the script is compiled once and the compiled script runs for every row
 - **Execution**: Per-row sequential evaluation
-- **Context**: Each row gets fresh bindings with `row` variable
+- **Context**: `row` (a `ScriptRow`) and `flow` are typed script properties, set fresh for each row
+- **Compile Errors**: Reported as `Script execution error at row 0: ...` (first row); a table with no rows compiles nothing
+- **No Result**: A script that ends without a value (for example with a declaration, or `flow.set(...)`) gives an empty `script_result` cell (an empty string); the run does not fail
 - **Output Column**: Always named `script_result`
 - **Error Handling**: First error stops execution
 - **Memory**: One row in memory at a time

@@ -4,10 +4,10 @@
 </div>
 
 <div align="center">
-  <img src="https://img.shields.io/badge/Kotlin-2.1.0-blue?logo=kotlin&logoColor=white" alt="Kotlin">
-  <img src="https://img.shields.io/badge/Spring_Boot-3.4-green?logo=springboot&logoColor=white" alt="Spring Boot">
+  <img src="https://img.shields.io/badge/Kotlin-2.4.21-blue?logo=kotlin&logoColor=white" alt="Kotlin">
+  <img src="https://img.shields.io/badge/Spring_Boot-4.2-green?logo=springboot&logoColor=white" alt="Spring Boot">
   <img src="https://img.shields.io/badge/Nodes-16-orange" alt="16 Nodes">
-  <img src="https://img.shields.io/badge/JDK-21-red" alt="JDK 21">
+  <img src="https://img.shields.io/badge/JDK-25-red" alt="JDK 25">
 </div>
 
 ---
@@ -65,7 +65,7 @@ Additional infrastructure libraries: Kafka + Confluent Avro, Temporal SDK, AWS S
 
 ### Prerequisites
 
-- **JDK 21** — [Eclipse Temurin](https://adoptium.net/) recommended
+- **JDK 25** — [Eclipse Temurin](https://adoptium.net/) recommended
 - **Docker & Docker Compose** — For local infrastructure
 - **GitHub PAT** with `read:packages` scope
 

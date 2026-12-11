@@ -8,7 +8,7 @@ version = property("featureVersion").toString()
 
 // get continuum platform version from root project properties
 val continuumPlatformVersion = property("continuumPlatformVersion").toString()
-val kotlinScriptingVersion = "2.2.21"
+val kotlinScriptingVersion = "2.4.21"
 
 continuum {
     continuumVersion.set(continuumPlatformVersion)
@@ -20,7 +20,8 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect:$kotlinScriptingVersion")
     implementation("org.jetbrains.kotlin:kotlin-script-runtime:$kotlinScriptingVersion")
     implementation("org.jetbrains.kotlin:kotlin-scripting-common:$kotlinScriptingVersion")
-    implementation("org.jetbrains.kotlin:kotlin-scripting-jsr223:$kotlinScriptingVersion")
+    implementation("org.jetbrains.kotlin:kotlin-scripting-jvm:$kotlinScriptingVersion")
+    implementation("org.jetbrains.kotlin:kotlin-scripting-jvm-host:$kotlinScriptingVersion")
     implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kotlinScriptingVersion")
 
     // FreeMarker template engine
