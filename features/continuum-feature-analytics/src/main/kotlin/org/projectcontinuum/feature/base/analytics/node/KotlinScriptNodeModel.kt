@@ -12,7 +12,6 @@ import tools.jackson.databind.ObjectMapper
 import org.slf4j.LoggerFactory
 import org.springframework.http.MediaType
 import org.projectcontinuum.core.commons.annotation.ContinuumNode
-import javax.script.ScriptEngineManager
 
 @ContinuumNode
 class KotlinScriptNodeModel(
@@ -21,17 +20,17 @@ class KotlinScriptNodeModel(
 
   companion object {
     /**
-     * Name of the binding that holds the current input row (`Map<String, Any>`) while a script runs.
+     * Name of the script property that holds the current input row ([ScriptRow], a `Map<String, Any>`) while a script runs.
      *
      * The workbench's Kotlin editor declares the same names, and the shape of [ScriptFlowVariables], in a hidden
      * prelude (`language-server-extension/src/kotlin/KotlinScriptPrelude.ts` in the workbench repository) so it can
      * offer completion and diagnostics. Changing a binding name or the public members of [ScriptFlowVariables]
      * means updating that prelude; `KotlinScriptBindingsContractTest` fails to remind you.
      */
-    const val ROW_BINDING = "row"
+    const val ROW_BINDING = KotlinRowScript.ROW_PROPERTY
 
-    /** Name of the binding that holds the [ScriptFlowVariables] of the current run; see [ROW_BINDING]. */
-    const val FLOW_BINDING = "flow"
+    /** Name of the script property that holds the [ScriptFlowVariables] of the current run; see [ROW_BINDING]. */
+    const val FLOW_BINDING = KotlinRowScript.FLOW_PROPERTY
 
     private val LOGGER = LoggerFactory.getLogger(KotlinScriptNodeModel::class.java)
   }
@@ -140,13 +139,8 @@ class KotlinScriptNodeModel(
         message = "Script property is required and cannot be empty"
       )
 
-    // Create Kotlin script engine
-    val engine = ScriptEngineManager().getEngineByName("kotlin")
-      ?: throw NodeRuntimeException(
-        workflowId = "",
-        nodeId = "",
-        message = "Kotlin script engine not found"
-      )
+    // The script is compiled once (on the first row) and reused for every row
+    val rowScript = KotlinRowScript(scriptText = scriptText)
 
     nodeOutputWriter.createOutputPortWriter("data").use { writer ->
       dataReader.use { reader ->
@@ -154,22 +148,21 @@ class KotlinScriptNodeModel(
         var row = reader.read()
         while (row != null) {
           try {
-            val bindings = engine.createBindings().apply {
-              put(ROW_BINDING, row)
-              put(FLOW_BINDING, flow)
-            }
-            val scriptResult = engine.eval(scriptText, bindings)
+            val scriptResult = rowScript.evaluate(row = ScriptRow(row = row), flow = flow)
+            // The output writer cannot store a null cell, so a script that returns no value
+            // writes an empty cell (an empty string) instead of failing the run
             val enrichedRow = row.toMutableMap().apply {
-              put("script_result", scriptResult)
+              put("script_result", scriptResult ?: "")
             }
-            writer.write(rowNumber, enrichedRow)
+            writer.write(rowNumber = rowNumber, row = enrichedRow)
             rowNumber++
           } catch (e: Exception) {
+            // Keep the original failure as the cause so the script's stack trace is not lost
             throw NodeRuntimeException(
               workflowId = "",
               nodeId = "",
               message = "Script execution error at row $rowNumber: ${e.message}"
-            )
+            ).apply { initCause(e) }
           }
           row = reader.read()
         }
