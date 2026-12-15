@@ -57,6 +57,8 @@ This worker depends on shared libraries published from the [Continuum](https://g
 | `continuum-avro-schemas:0.0.1` | Shared Kafka message schemas |
 | `continuum-worker-springboot-starter:0.0.1` | Worker framework — registers nodes with Temporal |
 
+The protobuf-java version is inherited from the platform (one line, 4.36.2); this repository does not pin it.
+
 Additional infrastructure libraries: Kafka + Confluent Avro, Temporal SDK, AWS SDK (S3), MQTT Paho, FreeMarker, Kotlin Scripting.
 
 ---
