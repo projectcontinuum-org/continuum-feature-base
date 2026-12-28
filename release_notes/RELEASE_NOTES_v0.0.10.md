@@ -10,6 +10,7 @@ Moves the repository to Java 25, Gradle 9.9.4 and Kotlin 2.4.21 on platform 0.0.
 - CONTNM-203: **`row` is typed as `ScriptRow`**, a read-only `Map<String, Any>`; `flow` is typed as `ScriptFlowVariables`. Scripts written against `row[...]` and `flow.get/set/all` keep working.
 - CONTNM-203: **Compile errors are reported at the first row** as `Script execution error at row 0: ...`; a table with no rows compiles nothing. A script that ends without a value (for example with a declaration, or `flow.set(...)`) now writes an empty `script_result` cell (an empty string) instead of failing the run.
 - CONTNM-203: **Breaking: scripts can no longer use `bindings` or other JSR-223 features directly.** The JSR-223 engine (`kotlin-scripting-jsr223`) is replaced by the Kotlin scripting host (`kotlin-scripting-jvm`, `kotlin-scripting-jvm-host`).
+- CONTNM-216: **The worker now runs on protobuf-java 4.36.2** (was 3.25.8) through the platform 0.0.23 Gradle plugin; guava 33.x arrives transitively. No node code or build file changed.
 
 ## Build and runtime
 
@@ -21,3 +22,4 @@ Moves the repository to Java 25, Gradle 9.9.4 and Kotlin 2.4.21 on platform 0.0.
 
 - Build and run with JDK 25; Gradle 9.9.4 finds an installed JDK 25 toolchain locally.
 - Review Kotlin Script nodes that use `bindings` or JSR-223 features; use `row` and `flow` instead.
+- protobuf-java: the repository has no own pin; the platform plugin supplies 4.36.2. Do not add a `protobuf-java.version` override, and rebuild the worker image with platform 0.0.23.
