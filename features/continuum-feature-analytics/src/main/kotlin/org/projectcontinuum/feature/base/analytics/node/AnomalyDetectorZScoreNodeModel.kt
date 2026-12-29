@@ -199,8 +199,10 @@ class AnomalyDetectorZScoreNodeModel(
       message = "valueCol is not provided"
     )
 
-    val zThreshold = (properties?.get("zThreshold") as? Number)?.toDouble() ?: Z_THRESHOLD
-    val outputColumnName = properties?.get("outputColumnName") as? String ?: "is_outlier"
+    // After the valueCol elvis-throw above, the compiler smart-casts properties to non-null,
+    // so the safe-call operator is not needed here.
+    val zThreshold = (properties.get("zThreshold") as? Number)?.toDouble() ?: Z_THRESHOLD
+    val outputColumnName = properties.get("outputColumnName") as? String ?: "is_outlier"
 
     LOGGER.info("Detecting anomalies in column: $valueCol using Z-score method (threshold: $zThreshold)")
 
@@ -406,7 +408,8 @@ class AnomalyDetectorZScoreNodeModel(
             // Artificial delay for testing progress reporting
             // Thread.sleep((10..100).random().toLong())
 
-            val currentRow = row!!
+            // The while-loop guard smart-casts row to non-null, so the non-null assertion is not needed.
+            val currentRow = row
             writer.write(index, currentRow + mapOf(outputColumnName to false))
             index++
 
@@ -446,7 +449,8 @@ class AnomalyDetectorZScoreNodeModel(
             // Artificial delay for testing progress reporting (500-1000ms)
             // Thread.sleep((10..100).random().toLong())
 
-            val currentRow = row!!
+            // The while-loop guard smart-casts row to non-null, so the non-null assertion is not needed.
+            val currentRow = row
             val valueRaw = currentRow[valueCol]
             val value = (valueRaw as? Number)?.toDouble() ?: 0.0
 

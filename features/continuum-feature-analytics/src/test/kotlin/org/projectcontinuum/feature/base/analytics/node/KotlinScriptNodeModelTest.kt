@@ -429,7 +429,7 @@ class KotlinScriptNodeModelTest {
         val exception = assertThrows<NodeRuntimeException> {
             nodeModel.execute(properties, inputs, mockOutputWriter)
         }
-        assertEquals(true, exception.message!!.contains("Script execution error at row 0"))
+        assertEquals(expected = true, actual = exception.message.contains(other = "Script execution error at row 0"))
     }
 
     @Test
@@ -449,7 +449,7 @@ class KotlinScriptNodeModelTest {
         val exception = assertThrows<NodeRuntimeException> {
             nodeModel.execute(properties, inputs, mockOutputWriter)
         }
-        assertEquals(true, exception.message!!.contains("Script execution error at row 0"))
+        assertEquals(expected = true, actual = exception.message.contains(other = "Script execution error at row 0"))
     }
 
     @Test
@@ -471,7 +471,7 @@ class KotlinScriptNodeModelTest {
         val exception = assertThrows<NodeRuntimeException> {
             nodeModel.execute(properties, inputs, mockOutputWriter)
         }
-        assertEquals(true, exception.message!!.contains("Script execution error at row 0"))
+        assertEquals(expected = true, actual = exception.message.contains(other = "Script execution error at row 0"))
     }
 
     // ===== Row Number Tracking Tests =====

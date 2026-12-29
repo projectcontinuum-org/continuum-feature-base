@@ -17,6 +17,9 @@ Moves the repository to Java 25, Gradle 9.9.4 and Kotlin 2.4.21 on platform 0.0.
 - CONTNM-203: Gradle wrapper 9.9.4, Java toolchain 25, Kotlin 2.4.21 (Kotlin scripting dependencies at 2.4.21).
 - CONTNM-203: The worker image is built from `eclipse-temurin:25-jre`.
 - CONTNM-203: The CI workflow sets up JDK 25.
+- **Build cleanup:** all 13 Kotlin compiler warnings were eliminated. Redundant safe-calls and non-null assertions were removed where the compiler had already smart-cast the receiver. The two unchecked casts in the Column Splitter and Column Join nodes — which read the `outputs` and `inputs` properties from untyped node data — were refactored to a validated safe-cast that throws a structured `NodeRuntimeException` naming the mismatch instead of letting a bad value surface as a raw `ClassCastException`.
+- **Column Splitter error behaviour change:** when the `outputs` property is not a `List<Map<String, String>>` (wrong type or wrong element type), the node now throws a non-retriable `NodeRuntimeException` with a descriptive message. Previously it threw an unstructured `ClassCastException`. Likewise, a null properties map now throws a structured `NodeRuntimeException` instead of a `NullPointerException`.
+- **Test-JVM flags:** the root build now passes `--enable-native-access=ALL-UNNAMED`, `-XX:+EnableDynamicAgentLoading` and `-Xshare:off` to every module's test JVM, silencing the JDK 25 CDS and Mockito/ByteBuddy notices that came from third-party libraries. The kotlin-compiler-embeddable `Unsafe::invokeCleaner` notice (from the Kotlin Script node tests) remains — it is third-party and cannot be fixed here.
 
 ## Upgrade notes
 

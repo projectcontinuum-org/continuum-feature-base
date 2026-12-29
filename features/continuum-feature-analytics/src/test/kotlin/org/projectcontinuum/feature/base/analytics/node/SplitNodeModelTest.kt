@@ -617,16 +617,16 @@ class SplitNodeModelTest {
         val rows = listOf(
             mapOf("message" to "Hello")
         )
-        mockSequentialReads(rows)
+        mockSequentialReads(rows = rows)
 
         val inputs = mapOf("input-1" to mockInputReader)
 
-        // Act & Assert
-        // Implementation throws NullPointerException when accessing properties?.get("outputs")
-        val exception = assertThrows<NullPointerException> {
-            nodeModel.execute(null, inputs, mockOutputWriter)
+        // Act & Assert - null properties now throw a structured NodeRuntimeException
+        // (the "outputs" property cannot be read from a null properties map) instead of a NullPointerException.
+        val exception = assertThrows<NodeRuntimeException> {
+            nodeModel.execute(properties = null, inputs = inputs, nodeOutputWriter = mockOutputWriter)
         }
-        assertNotNull(exception)
+        assertTrue(actual = exception.message.contains(other = "outputs is not provided"))
     }
 
     @Test
@@ -651,6 +651,50 @@ class SplitNodeModelTest {
             nodeModel.execute(properties, inputs, mockOutputWriter)
         }
         assertEquals("Input column name is not provided", exception.message)
+    }
+
+    @Test
+    fun `test execute throws NodeRuntimeException when outputs is wrong type`() {
+        // Arrange - "outputs" is a String instead of a List<Map<String, String>>.
+        // The safe-cast validation must throw a structured error, not a raw ClassCastException.
+        val rows = listOf(
+            mapOf("message" to "Hello World")
+        )
+        mockSequentialReads(rows = rows)
+
+        val properties = mapOf(
+            "columnName" to "message",
+            "outputs" to "not-a-list"
+        )
+        val inputs = mapOf("input-1" to mockInputReader)
+
+        // Act & Assert
+        val exception = assertThrows<NodeRuntimeException> {
+            nodeModel.execute(properties = properties, inputs = inputs, nodeOutputWriter = mockOutputWriter)
+        }
+        assertTrue(actual = exception.message.contains(other = "outputs must be a list"))
+    }
+
+    @Test
+    fun `test execute throws NodeRuntimeException when outputs element is wrong type`() {
+        // Arrange - "outputs" is a list of strings instead of a list of maps.
+        // Each element must be a Map<String, String>; a string element triggers a structured error.
+        val rows = listOf(
+            mapOf("message" to "Hello World")
+        )
+        mockSequentialReads(rows = rows)
+
+        val properties = mapOf(
+            "columnName" to "message",
+            "outputs" to listOf("part-1", "part-2")
+        )
+        val inputs = mapOf("input-1" to mockInputReader)
+
+        // Act & Assert
+        val exception = assertThrows<NodeRuntimeException> {
+            nodeModel.execute(properties = properties, inputs = inputs, nodeOutputWriter = mockOutputWriter)
+        }
+        assertTrue(actual = exception.message.contains(other = "outputs element at index 0 must be a map"))
     }
 
     // ===== Resource Management Tests =====
