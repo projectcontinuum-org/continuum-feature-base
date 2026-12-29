@@ -195,13 +195,13 @@ class JointNodeModel(
     nodeProgressCallback: NodeProgressCallback
   ) {
     // === Validate and extract input column configurations ===
-    // Cast to List<Map> with type safety check
-    val inputColumnNames = (properties?.get("inputs") as? List<Map<String, String>>)
-      ?: throw NodeRuntimeException(
-        workflowId = "",
-        nodeId = "",
-        message = "inputs is not provided"
-      )
+    // Read the "inputs" property as a validated list of string-keyed maps. The safe-cast helper
+    // validates each element's type at runtime and throws a NodeRuntimeException on any mismatch,
+    // replacing an unchecked generic cast that could surface as a ClassCastException.
+    val inputColumnNames = NodeProperties.readStringListOfMaps(
+      properties = properties,
+      key = "inputs",
+    )
 
     // Validate array has at least 2 elements (required for joining)
     if (inputColumnNames.size < 2) {
@@ -224,8 +224,9 @@ class JointNodeModel(
       message = "Input column name 2 is not provided"
     )
 
-    // Output column name defaults to "message" if not provided
-    val outputColumnName = properties["outputsColumnName"] as String? ?: "message"
+    // Output column name defaults to "message" if not provided.
+    // A safe call is used because the readStringListOfMaps helper does not smart-cast properties to non-null.
+    val outputColumnName = properties?.get("outputsColumnName") as? String ?: "message"
 
     LOGGER.info("Jointing the input: ${objectMapper.writeValueAsString(inputs)}")
 

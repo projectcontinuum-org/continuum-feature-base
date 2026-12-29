@@ -151,12 +151,21 @@ class SplitNodeModel(
   ) {
     nodeInputReader.use { reader ->
       var input = reader.read()
-      val outputCols = (properties?.get("outputs") as List<Map<String, String>>)
+
+      // Read and validate the "outputs" property as a list of string-keyed maps. A bad value
+      // (wrong type or wrong element type) throws a non-retriable NodeRuntimeException, matching
+      // the error policy of the other validation errors below.
+      val outputCols = NodeProperties.readStringListOfMaps(
+        properties = properties,
+        key = "outputs",
+        isRetriable = false,
+      )
       val outputWriters = mutableListOf(
         nodeOutputWriter.createOutputPortWriter("output-1")
       )
       var rowNumber = 0L
       while (input != null) {
+        // A safe call is needed because the readStringListOfMaps helper does not smart-cast properties.
         val inputColumnName = properties?.get("columnName")?.toString() ?: throw NodeRuntimeException(
           isRetriable = false,
           workflowId = "",

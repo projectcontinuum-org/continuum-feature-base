@@ -698,7 +698,7 @@ class TimeWindowAggregatorNodeModelTest {
         val exception = assertThrows<NodeRuntimeException> {
             nodeModel.execute(null, inputs, mockOutputWriter)
         }
-        assertTrue(exception.message?.contains("is not provided") ?: false)
+        assertTrue(actual = exception.message.contains(other = "is not provided"))
     }
 
     @Test

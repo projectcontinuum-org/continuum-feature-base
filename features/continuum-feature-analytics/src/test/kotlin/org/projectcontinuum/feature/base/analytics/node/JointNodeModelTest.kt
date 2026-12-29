@@ -698,7 +698,7 @@ class JointNodeModelTest {
         val exception = assertThrows<NodeRuntimeException> {
             nodeModel.execute(properties, inputs, mockOutputWriter)
         }
-        assertTrue(exception.message?.contains("inputs must contain at least 2 elements") ?: false)
+        assertTrue(actual = exception.message.contains(other = "inputs must contain at least 2 elements"))
     }
 
     @Test
@@ -714,7 +714,7 @@ class JointNodeModelTest {
         val exception = assertThrows<NodeRuntimeException> {
             nodeModel.execute(properties, inputs, mockOutputWriter)
         }
-        assertTrue(exception.message?.contains("inputs must contain at least 2 elements") ?: false)
+        assertTrue(actual = exception.message.contains(other = "inputs must contain at least 2 elements"))
     }
 
     @Test
@@ -765,6 +765,23 @@ class JointNodeModelTest {
             nodeModel.execute(null, inputs, mockOutputWriter)
         }
         assertEquals("inputs is not provided", exception.message)
+    }
+
+    @Test
+    fun `test execute throws NodeRuntimeException when inputs element is wrong type`() {
+        // Arrange - "inputs" is a list of strings instead of a list of maps.
+        // The safe-cast validation must throw a structured error, not a raw ClassCastException.
+        val properties = mapOf(
+            "inputs" to listOf("msg-1", "msg-2"),
+            "outputsColumnName" to "message"
+        )
+        val inputs = mapOf("input-1" to mockInputReader1, "input-2" to mockInputReader2)
+
+        // Act & Assert
+        val exception = assertThrows<NodeRuntimeException> {
+            nodeModel.execute(properties = properties, inputs = inputs, nodeOutputWriter = mockOutputWriter)
+        }
+        assertTrue(actual = exception.message.contains(other = "inputs element at index 0 must be a map"))
     }
 
     // ===== Resource Management Tests =====
